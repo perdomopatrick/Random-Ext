@@ -114,7 +114,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Speed - percent to speed - exponential to linear to exponential (continuous)
     const calculateSpeed = (x) => {
         if (x < 25) {
-            //  (x=0, y=0.1), (x=25, y=0.25)
+            // (x=0, y=0.1), (x=25, y=0.25)
             return 0.1 * Math.pow(2.5, x / 25);
         } else if (x <= 75) {
             // (x=50, y=1.0), (x=75, y=1.75)
@@ -320,6 +320,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // Calculator - parse brackets functionality
+    // TODO: to not change brackets if in a call function
     function parseBrackets(expression) {
         const stack = [];
         const pairs = { "(": ")", "[": "]", "{": "}" };

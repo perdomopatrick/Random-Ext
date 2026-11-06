@@ -14,6 +14,7 @@
 - Supports mathematical expressions using `math.js`.
 - Displays answers in real-time as you type.
 - Includes a **Copy** button.
+- Uses `math.evaluate()` from `math.js`. Thus, supports [functions](https://mathjs.org/docs/reference/functions.html) and [syntax](https://mathjs.org/docs/expressions/syntax.html). (Do not write `math.` only the function)
 
 ### Tally Counter
 
@@ -30,11 +31,11 @@
 - Extracts the Google Maps route of active tab to an Leaflet map and an image.
 - Can export the route to an GPX file.
 
-#### Libraries used (`lib` folder):
-- `math.js` (version 14.5.2)
+#### Libraries used (`lib` folder) (everything is *local*):
+- `math.js` (version 15.2.0 min)
 - `leaflet` (version 1.9.4)
-- `leaflet-gpx min` (version 2.2.0)
-- `leaflet-image min` (version 0.4.0) (don't allow for fractional zoomed images)
+- `leaflet-gpx` (version 2.2.0 min)
+- `leaflet-image` (version 0.4.0 min) (don't allow for fractional zoomed images)
 
 ## Installation (Developer Mode)
 
