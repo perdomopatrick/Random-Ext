@@ -1,6 +1,6 @@
 # Random Extension
 
-## Tabs:
+## Tabs in order:
 
 ### Video Controller (Speed and Volume)
 
@@ -11,19 +11,30 @@
 
 ### Instant Calculator
 
-- Supports mathematical expressions using `math.js` (version 14.5.2).
+- Supports mathematical expressions using `math.js`.
 - Displays answers in real-time as you type.
 - Includes a **Copy** button.
 
 ### Tally Counter
 
-- Just a tally counter (no local storage)
+- Just a tally counter (no local storage).
 
 ### Price Conversion Tool
 
 - Converts price and weight to _$/100g_.
 - Converts price and volume to _$/100ml_.
 - Calculates percentage discounts based on old and new prices.
+
+### Google Maps route to GPX
+
+- Extracts the Google Maps route of active tab to an Leaflet map and an image.
+- Can export the route to an GPX file.
+
+#### Libraries used (`lib` folder):
+- `math.js` (version 14.5.2)
+- `leaflet` (version 1.9.4)
+- `leaflet-gpx min` (version 2.2.0)
+- `leaflet-image min` (version 0.4.0) (don't allow for fractional zoomed images)
 
 ## Installation (Developer Mode)
 
