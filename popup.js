@@ -173,9 +173,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Volume - set volume of tab
     function setVolume(level) {
-        const boost = calculateBoost(level);
+        const numericLevel = Number(level);
+        const boost = calculateBoost(numericLevel);
         boostDisplay.textContent = `${Math.round(boost * 100)}%`;
-        chrome.storage.local.set({ boost: level });
+        chrome.storage.local.set({ boost: numericLevel });
 
         runScriptOnActiveTab(setVideoVolumeBoost, [boost]);
     }
@@ -183,6 +184,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // Volume - set volume boost of videos on page (robust)
     function setVideoVolumeBoost(level) {
         const MAX_BOOST = 100;
+        const safeGain = Math.min(Math.max(Number(level) || 0, 0), MAX_BOOST);
+
         const audioCtx = window._boosterAudioContext || new AudioContext();
         window._boosterAudioContext = audioCtx;
 
@@ -193,34 +196,67 @@ document.addEventListener("DOMContentLoaded", () => {
         const mediaElements = document.querySelectorAll("video, audio");
 
         mediaElements.forEach((el) => {
-            el.volume = 1;
-            el.playbackRate = 1;
-            el.muted = false;
-
+            console.log(el)
             // reuse existing GainNode
             if (el._boosterGainNode) {
-                el._boosterGainNode.gain.value = Math.min(level, MAX_BOOST);
+                el._boosterTargetGain = safeGain;
+                // smoothly ramp volume (fix static)
+                el._boosterGainNode.gain.setTargetAtTime(safeGain, audioCtx.currentTime, 0.02);
                 return;
             }
 
+            // prevent attaching twice 
+            if (el._boosterAttempted) return;
+            el._boosterAttempted = true;
+
+
+            el.volume = 1;
+            // el.playbackRate = 1;
+            el.muted = false;
+
+
             // skip cross-origin media
             const src = el.currentSrc || el.src || "";
-            if (src) {
+            if (src && !src.startsWith("blob:") && !src.startsWith("data:")) {
                 try {
-                    const origin = new URL(src, location.href).origin;
-                    if (!(src.startsWith("blob:") || origin === location.origin)) return;
+                    const isCrossOrigin = new URL(src, location.href).origin !== location.origin;
+                    if (isCrossOrigin && !el.crossOrigin) {
+                        el._boosterAttempted = false; // allow retry later
+                        return;
+                    }
                 } catch {
                     return;
                 }
             }
 
             try {
+                el.volume = 1;
+                el.muted = false;
                 const source = audioCtx.createMediaElementSource(el);
                 const gainNode = audioCtx.createGain();
-                gainNode.gain.value = Math.min(level, MAX_BOOST); // actual max of about 3.4028235E38
+
+                // actual max of about 3.4028235E38
+                // 0 -> safeGain
+                gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+                gainNode.gain.setTargetAtTime(safeGain, audioCtx.currentTime, 0.02);
+
+                // TODO: Source -> Gain -> Compressor (createDynamicsCompressor) -> Output
+                //       ^^^ maybe 
 
                 source.connect(gainNode).connect(audioCtx.destination);
                 el._boosterGainNode = gainNode;
+
+                // auto pause/play to flush static when video naturally unmutes (experimental)
+                let wasMuted = false;
+                el.addEventListener("volumechange", () => {
+                    if (el.muted || el.volume === 0) {
+                        wasMuted = true;
+                    } else if (wasMuted && !el.paused) {
+                        wasMuted = false;
+                        el.pause();
+                        setTimeout(() => el.play().catch(() => { }), 50);
+                    }
+                });
             } catch (err) {
                 console.error("Audio boost failed for element:", el, err);
             }
@@ -264,13 +300,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Boost - stop boost
     function disableBooster() {
-        const mediaElements = document.querySelectorAll("video, audio");
+        // const mediaElements = document.querySelectorAll("video, audio");
 
-        mediaElements.forEach((el) => {
-            if (el._boosterGainNode) {
-                el._boosterGainNode.gain.value = 1; // reset gain
-            }
-        });
+        // mediaElements.forEach((el) => {
+        //     if (el._boosterGainNode) {
+        //         el._boosterGainNode.gain.value = 1; // reset gain
+        //     }
+        // });
 
         const boost = calculateBoostSlider(1);
         boostDisplay.textContent = `100%`;
